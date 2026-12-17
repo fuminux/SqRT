@@ -56,6 +56,14 @@ jobs:
           }
           Remove-Item wintun.zip, wintun_tmp -Recurse -Force
 
+      - name: Build frontend assets for Go embed
+        shell: pwsh
+        run: |
+          Push-Location frontend
+          npm ci
+          npm run build
+          Pop-Location
+
       - name: Run tests
         shell: pwsh
         run: |
