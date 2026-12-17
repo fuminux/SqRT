@@ -38,16 +38,22 @@ jobs:
         shell: pwsh
         run: |
           New-Item -ItemType Directory -Force -Path bin | Out-Null
-          $xrayRel = Invoke-RestMethod "https://api.github.com/repos/XTLS/Xray-core/releases/latest"
+          $headers = @{ Authorization = "Bearer ${{ secrets.GITHUB_TOKEN }}"; "User-Agent" = "SqRT-Release-CI" }
+          $xrayRel = Invoke-RestMethod "https://api.github.com/repos/XTLS/Xray-core/releases/latest" -Headers $headers
           $xrayUrl = ($xrayRel.assets | Where-Object { $_.name -eq "Xray-windows-64.zip" } | Select-Object -First 1).browser_download_url
-          curl.exe -sSL -o xray.zip $xrayUrl
+          curl.exe -fsSL -o xray.zip $xrayUrl
           tar.exe -xf xray.zip -C bin
           Remove-Item xray.zip -Force
 
-          curl.exe -sSL -o wintun.zip "https://www.wintun.net/builds/wintun-0.14.1.zip"
+          curl.exe -fsSL -o wintun.zip "https://www.wintun.net/builds/wintun-0.14.1.zip"
           New-Item -ItemType Directory -Force -Path wintun_tmp | Out-Null
           tar.exe -xf wintun.zip -C wintun_tmp
           Copy-Item "wintun_tmp/wintun/bin/amd64/wintun.dll" "bin/wintun.dll" -Force
+          if (Test-Path "wintun_tmp/wintun/LICENSE.txt") {
+            Copy-Item "wintun_tmp/wintun/LICENSE.txt" "bin/LICENSE-Wintun" -Force
+          } else {
+            "Wintun by WireGuard (https://www.wintun.net)" | Out-File -FilePath "bin/LICENSE-Wintun" -Encoding utf8
+          }
           Remove-Item wintun.zip, wintun_tmp -Recurse -Force
 
       - name: Run tests
