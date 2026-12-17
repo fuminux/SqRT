@@ -155,6 +155,7 @@ type AppState struct {
 type ConnectionStatus struct {
 	State         string   `json:"state"` // disconnected | connecting | connected | error
 	Error         string   `json:"error,omitempty"`
+	Platform      string   `json:"platform"` // windows | linux
 	IsElevated    bool     `json:"isElevated"`
 	TunnelMode    string   `json:"tunnelMode"`
 	RoutingMode   string   `json:"routingMode"`

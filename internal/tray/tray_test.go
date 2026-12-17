@@ -1,14 +1,16 @@
 package tray
 
-import (
-	"image/color"
-	"testing"
-)
+import "testing"
 
-func TestBuildBadgeIcon(t *testing.T) {
-	h := buildBadgeIcon(color.RGBA{R: 0, G: 101, B: 139, A: 255}, color.RGBA{R: 195, G: 231, B: 255, A: 255})
-	if h == 0 {
-		t.Fatal("buildBadgeIcon returned 0 HICON")
+func TestRenderBadgeRGBA(t *testing.T) {
+	img := renderBadgeRGBA(idleBg, idleFg)
+	if img.Bounds().Dx() != 32 || img.Bounds().Dy() != 32 {
+		t.Fatalf("expected 32x32 badge, got %v", img.Bounds())
 	}
-	_, _, _ = procDestroyIcon.Call(h)
+	if img.NRGBAAt(0, 0).A != 0 {
+		t.Fatalf("expected transparent rounded corner, got alpha=%d", img.NRGBAAt(0, 0).A)
+	}
+	if img.NRGBAAt(16, 16).A != 255 {
+		t.Fatalf("expected opaque center pixel, got alpha=%d", img.NRGBAAt(16, 16).A)
+	}
 }

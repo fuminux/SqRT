@@ -118,6 +118,7 @@ export interface AppState {
 export interface ConnectionStatus {
   state: 'disconnected' | 'connecting' | 'connected' | 'error';
   error?: string;
+  platform?: 'windows' | 'linux' | string;
   isElevated: boolean;
   tunnelMode: string;
   routingMode: string;

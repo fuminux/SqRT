@@ -19,3 +19,21 @@ func TestCompareSemver(t *testing.T) {
 		}
 	}
 }
+
+func TestSelectReleaseAsset(t *testing.T) {
+	assets := []releaseAsset{
+		{Name: "SqRT-Setup.exe", BrowserDownloadURL: "https://example.com/SqRT-Setup.exe"},
+		{Name: "SqRT-win64.zip", BrowserDownloadURL: "https://example.com/SqRT-win64.zip"},
+		{Name: "SqRT-linux-amd64.tar.gz", BrowserDownloadURL: "https://example.com/SqRT-linux-amd64.tar.gz"},
+	}
+
+	win := selectReleaseAsset(assets, "windows")
+	if win == nil || win.Name != "SqRT-Setup.exe" {
+		t.Fatalf("expected SqRT-Setup.exe for windows, got %+v", win)
+	}
+
+	lin := selectReleaseAsset(assets, "linux")
+	if lin == nil || lin.Name != "SqRT-linux-amd64.tar.gz" {
+		t.Fatalf("expected SqRT-linux-amd64.tar.gz for linux, got %+v", lin)
+	}
+}

@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"net"
+	"runtime"
 	"strings"
 
 	"sqrt/internal/models"
@@ -127,20 +128,27 @@ func BuildConfig(opts BuildOptions) ([]byte, error) {
 			gateways = append(gateways, "fc00::1/64")
 			autoRoutes = append(autoRoutes, "::/0")
 		}
+		tunDesc := "SqRT Wintun"
+		if runtime.GOOS != "windows" {
+			tunDesc = "SqRT TUN"
+		}
+		tunSettings := map[string]any{
+			"name":                   tunName,
+			"desc":                   tunDesc,
+			"mtu":                    mtu,
+			"gateway":                gateways,
+			"dns":                    tunDNS,
+			"autoSystemRoutingTable": autoRoutes,
+			"autoOutboundsInterface": "auto",
+			"autoSystemDnsToGateway": false,
+		}
+		if runtime.GOOS == "windows" {
+			tunSettings["autoSystemWfpBlockLeak"] = []string{"dns", "misconfigtun"}
+		}
 		inbounds = append(inbounds, map[string]any{
 			"tag":      "tun-in",
 			"protocol": "tun",
-			"settings": map[string]any{
-				"name":                   tunName,
-				"desc":                   "SqRT Wintun",
-				"mtu":                    mtu,
-				"gateway":                gateways,
-				"dns":                    tunDNS,
-				"autoSystemRoutingTable": autoRoutes,
-				"autoOutboundsInterface": "auto",
-				"autoSystemDnsToGateway": false,
-				"autoSystemWfpBlockLeak": []string{"dns", "misconfigtun"},
-			},
+			"settings": tunSettings,
 			"sniffing": map[string]any{
 				"enabled":      true,
 				"destOverride": []string{"http", "tls", "quic"},

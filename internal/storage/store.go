@@ -56,9 +56,9 @@ func DefaultState() models.AppState {
 	}
 }
 
-// NewStore initializes the store under %APPDATA%\SqRT\state.json (migrating legacy PowVPN state if present).
+// NewStore initializes the store under the per-user config dir (%APPDATA%\SqRT or ~/.config/SqRT).
 func NewStore() (*Store, error) {
-	cfgDir, err := os.UserConfigDir()
+	cfgDir, err := sys.UserConfigDir()
 	if err != nil {
 		cfgDir = "."
 	}

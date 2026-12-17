@@ -88,7 +88,10 @@ export const Titlebar: React.FC<TitlebarProps> = ({
         )}
 
         {status.isElevated ? (
-          <span className="admin-pill elevated" title={t.status.tunReadyTitle}>
+          <span
+            className="admin-pill elevated"
+            title={status.platform === 'linux' ? t.status.tunReadyTitleLinux : t.status.tunReadyTitle}
+          >
             <Icon name="shield" size={14} />
             {t.status.tunReady}
           </span>
@@ -97,7 +100,7 @@ export const Titlebar: React.FC<TitlebarProps> = ({
             type="button"
             className="admin-pill warn"
             onClick={onElevate}
-            title={t.status.noAdminTitle}
+            title={status.platform === 'linux' ? t.status.noAdminTitleLinux : t.status.noAdminTitle}
           >
             <Icon name="admin" size={14} />
             {t.status.noAdmin}

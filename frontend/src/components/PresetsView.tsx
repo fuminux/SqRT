@@ -270,7 +270,7 @@ export const PresetsView: React.FC<PresetsViewProps> = ({
                   value={tunnelMode}
                   onChange={(e) => setTunnelMode(e.target.value as any)}
                 >
-                  <option value="tun">TUN-адаптер (Wintun)</option>
+                  <option value="tun">TUN-адаптер</option>
                   <option value="systemproxy">Системный прокси</option>
                   <option value="mixed">TUN + Системный прокси</option>
                 </select>

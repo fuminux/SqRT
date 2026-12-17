@@ -9,13 +9,13 @@ import (
 	"net/http"
 	"os"
 	"path/filepath"
+	"runtime"
 	"strconv"
 	"strings"
 	"time"
 
-	"golang.org/x/sys/windows"
-
 	"sqrt/internal/models"
+	"sqrt/internal/sys"
 )
 
 // CurrentVersion is the semantic version of SqRT; overridden via -ldflags during CI builds.
@@ -24,16 +24,18 @@ var CurrentVersion = "1.0.0"
 // GitHubRepo points to the official repository for release checks.
 const GitHubRepo = "fuminux/SqRT"
 
+type releaseAsset struct {
+	Name               string `json:"name"`
+	BrowserDownloadURL string `json:"browser_download_url"`
+	Size               int64  `json:"size"`
+}
+
 type githubRelease struct {
-	TagName string `json:"tag_name"`
-	HTMLURL string `json:"html_url"`
-	Body    string `json:"body"`
-	Draft   bool   `json:"draft"`
-	Assets  []struct {
-		Name               string `json:"name"`
-		BrowserDownloadURL string `json:"browser_download_url"`
-		Size               int64  `json:"size"`
-	} `json:"assets"`
+	TagName string         `json:"tag_name"`
+	HTMLURL string         `json:"html_url"`
+	Body    string         `json:"body"`
+	Draft   bool           `json:"draft"`
+	Assets  []releaseAsset `json:"assets"`
 }
 
 // CheckUpdate queries GitHub Releases for a newer version of SqRT.
@@ -83,40 +85,46 @@ func CheckUpdate(ctx context.Context) (models.UpdateInfo, error) {
 	info.Notes = rel.Body
 	info.Available = CompareSemver(latest, info.CurrentVersion) > 0
 
-	// Prefer SqRT-Setup*.exe installer asset, then any .exe, then .zip.
-	for _, a := range rel.Assets {
-		low := strings.ToLower(a.Name)
-		if strings.Contains(low, "setup") && strings.HasSuffix(low, ".exe") {
-			info.AssetName = a.Name
-			info.AssetURL = a.BrowserDownloadURL
-			info.AssetSize = a.Size
-			break
-		}
-	}
-	if info.AssetURL == "" {
-		for _, a := range rel.Assets {
-			low := strings.ToLower(a.Name)
-			if strings.HasSuffix(low, ".exe") {
-				info.AssetName = a.Name
-				info.AssetURL = a.BrowserDownloadURL
-				info.AssetSize = a.Size
-				break
-			}
-		}
-	}
-	if info.AssetURL == "" {
-		for _, a := range rel.Assets {
-			low := strings.ToLower(a.Name)
-			if strings.HasSuffix(low, ".zip") {
-				info.AssetName = a.Name
-				info.AssetURL = a.BrowserDownloadURL
-				info.AssetSize = a.Size
-				break
-			}
-		}
+	if chosen := selectReleaseAsset(rel.Assets, runtime.GOOS); chosen != nil {
+		info.AssetName = chosen.Name
+		info.AssetURL = chosen.BrowserDownloadURL
+		info.AssetSize = chosen.Size
 	}
 
 	return info, nil
+}
+
+func selectReleaseAsset(assets []releaseAsset, goos string) *releaseAsset {
+	if goos == "linux" {
+		for _, matcher := range []func(string) bool{
+			func(low string) bool { return strings.HasSuffix(low, ".appimage") },
+			func(low string) bool {
+				return strings.Contains(low, "linux") && (strings.HasSuffix(low, ".tar.gz") || strings.HasSuffix(low, ".tgz"))
+			},
+			func(low string) bool { return strings.HasSuffix(low, ".deb") },
+			func(low string) bool { return strings.HasSuffix(low, ".tar.gz") },
+		} {
+			for i := range assets {
+				if matcher(strings.ToLower(assets[i].Name)) {
+					return &assets[i]
+				}
+			}
+		}
+		return nil
+	}
+
+	for _, matcher := range []func(string) bool{
+		func(low string) bool { return strings.Contains(low, "setup") && strings.HasSuffix(low, ".exe") },
+		func(low string) bool { return strings.HasSuffix(low, ".exe") },
+		func(low string) bool { return strings.HasSuffix(low, ".zip") },
+	} {
+		for i := range assets {
+			if matcher(strings.ToLower(assets[i].Name)) {
+				return &assets[i]
+			}
+		}
+	}
+	return nil
 }
 
 // DownloadAndLaunch downloads the update installer asset and launches it cleanly.
@@ -193,22 +201,21 @@ func DownloadAndLaunch(ctx context.Context, assetURL, assetName, installDir stri
 		onProgress(100)
 	}
 
-	if strings.HasSuffix(strings.ToLower(safeName), ".exe") {
+	if strings.HasSuffix(strings.ToLower(safeName), ".exe") && runtime.GOOS == "windows" {
 		args := "--update"
 		if installDir != "" {
 			args = fmt.Sprintf(`--update --dir="%s"`, installDir)
 		}
-		verbPtr, _ := windows.UTF16PtrFromString("open")
-		exePtr, _ := windows.UTF16PtrFromString(destPath)
-		argsPtr, _ := windows.UTF16PtrFromString(args)
-		dirPtr, _ := windows.UTF16PtrFromString(updDir)
-		return windows.ShellExecute(0, verbPtr, exePtr, argsPtr, dirPtr, windows.SW_SHOWNORMAL)
+		return sys.OpenTarget(destPath, args, updDir)
 	}
 
-	// Fallback: open containing folder for zip packages.
-	verbPtr, _ := windows.UTF16PtrFromString("open")
-	dirPtr, _ := windows.UTF16PtrFromString(updDir)
-	return windows.ShellExecute(0, verbPtr, dirPtr, nil, nil, windows.SW_SHOWNORMAL)
+	if strings.HasSuffix(strings.ToLower(safeName), ".appimage") && runtime.GOOS == "linux" {
+		_ = os.Chmod(destPath, 0o755)
+		return sys.OpenTarget(destPath, "", updDir)
+	}
+
+	// Open containing folder for archive packages (.tar.gz / .zip / .deb).
+	return sys.OpenTarget(updDir, "", updDir)
 }
 
 // CompareSemver compares two semantic version strings (e.g. "1.2.0" vs "1.1.9").

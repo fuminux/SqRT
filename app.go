@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"runtime"
 	"sync"
 	"time"
 
@@ -112,7 +113,7 @@ func (a *App) beforeClose(ctx context.Context) bool {
 		return false
 	}
 	st := a.store.Get()
-	if st.Settings.CloseBehavior != "exit" {
+	if st.Settings.CloseBehavior != "exit" && a.tray != nil && a.tray.IsActive() {
 		wailsrt.WindowHide(ctx)
 		return true
 	}
@@ -241,7 +242,8 @@ func (a *App) GetStatus() models.ConnectionStatus {
 	return models.ConnectionStatus{
 		State:         state,
 		Error:         errStr,
-		IsElevated:    sys.IsElevated(),
+		Platform:      runtime.GOOS,
+		IsElevated:    sys.CanUseTUN(a.runner.XrayPath()),
 		TunnelMode:    st.Settings.TunnelMode,
 		RoutingMode:   st.Routing.Mode,
 		HopCount:      len(chainNodes),
@@ -359,7 +361,7 @@ func (a *App) buildFetchOptions() parser.FetchOptions {
 		UserAgent:   ua,
 		SendHWID:    st.Settings.SendHWID,
 		HWID:        hwid,
-		DeviceOS:    "Windows",
+		DeviceOS:    sys.DeviceOS(),
 		VerOS:       verOS,
 		DeviceModel: model,
 	}
@@ -883,8 +885,10 @@ func (a *App) ShowWindow() {
 	}
 	wailsrt.WindowShow(a.ctx)
 	wailsrt.WindowUnminimise(a.ctx)
-	wailsrt.WindowSetAlwaysOnTop(a.ctx, true)
-	wailsrt.WindowSetAlwaysOnTop(a.ctx, false)
+	if runtime.GOOS == "windows" {
+		wailsrt.WindowSetAlwaysOnTop(a.ctx, true)
+		wailsrt.WindowSetAlwaysOnTop(a.ctx, false)
+	}
 }
 
 // QuitApp exits PowVPN completely (from tray menu or when closeBehavior == "exit").
@@ -927,7 +931,7 @@ func (a *App) WindowClose() {
 		return
 	}
 	st := a.store.Get()
-	if st.Settings.CloseBehavior != "exit" {
+	if st.Settings.CloseBehavior != "exit" && a.tray != nil && a.tray.IsActive() {
 		wailsrt.WindowHide(a.ctx)
 		return
 	}

@@ -1,9 +1,10 @@
+//go:build windows
+
 package sys
 
 import (
 	"crypto/sha256"
 	"fmt"
-	"net"
 	"os"
 	"path/filepath"
 	"strings"
@@ -24,10 +25,30 @@ var (
 
 const internetSettingsRegPath = `Software\Microsoft\Windows\CurrentVersion\Internet Settings`
 
+// DeviceOS returns the OS identifier sent in subscription HWID headers.
+func DeviceOS() string {
+	return "Windows"
+}
+
+// XrayBinName returns the OS-specific xray core executable filename.
+func XrayBinName() string {
+	return "xray.exe"
+}
+
+// UserConfigDir returns the per-user configuration directory.
+func UserConfigDir() (string, error) {
+	return os.UserConfigDir()
+}
+
 // IsElevated reports whether the current process has Windows Administrator privileges.
 func IsElevated() bool {
 	token := windows.GetCurrentProcessToken()
 	return token.IsElevated()
+}
+
+// CanUseTUN reports whether the process can create a system TUN adapter.
+func CanUseTUN(_ string) bool {
+	return IsElevated()
 }
 
 // RelaunchAsAdmin restarts the current executable with UAC elevation ("runas").
@@ -52,6 +73,21 @@ func RelaunchAsAdmin(args string) error {
 		return fmt.Errorf("не удалось запросить права администратора: %w", err)
 	}
 	return nil
+}
+
+// OpenTarget opens a file, executable, or directory using the OS shell.
+func OpenTarget(target, args, workDir string) error {
+	verbPtr, _ := windows.UTF16PtrFromString("open")
+	targetPtr, _ := windows.UTF16PtrFromString(target)
+	var argsPtr *uint16
+	if args != "" {
+		argsPtr, _ = windows.UTF16PtrFromString(args)
+	}
+	var dirPtr *uint16
+	if workDir != "" {
+		dirPtr, _ = windows.UTF16PtrFromString(workDir)
+	}
+	return windows.ShellExecute(0, verbPtr, targetPtr, argsPtr, dirPtr, windows.SW_SHOWNORMAL)
 }
 
 // SetSystemProxy configures the Windows WinINet proxy for the current user.
@@ -95,16 +131,6 @@ func ClearSystemProxy() error {
 func notifyWinINet() {
 	_, _, _ = procInternetSetOptionW.Call(0, internetOptionSettingsCh, uintptr(unsafe.Pointer(nil)), 0)
 	_, _, _ = procInternetSetOptionW.Call(0, internetOptionRefresh, uintptr(unsafe.Pointer(nil)), 0)
-}
-
-// FindFreePort allocates an unused ephemeral TCP port on 127.0.0.1.
-func FindFreePort() (int, error) {
-	l, err := net.Listen("tcp", "127.0.0.1:0")
-	if err != nil {
-		return 0, err
-	}
-	defer l.Close()
-	return l.Addr().(*net.TCPAddr).Port, nil
 }
 
 // HiddenSysProcAttr returns SysProcAttr that hides console windows on Windows.

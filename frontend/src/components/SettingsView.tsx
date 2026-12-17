@@ -189,8 +189,10 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
   const handleInstallUpdate = async () => {
     if (!updateInfo?.assetUrl) return;
     setDownloadingPct(0);
+    const fallbackAsset =
+      status.platform === 'linux' ? 'SqRT-linux-amd64.tar.gz' : 'SqRT-Setup.exe';
     try {
-      await api.installUpdate(updateInfo.assetUrl, updateInfo.assetName || 'SqRT-Setup.exe');
+      await api.installUpdate(updateInfo.assetUrl, updateInfo.assetName || fallbackAsset);
     } catch (e: any) {
       setDownloadingPct(null);
       onNotify(e?.message || String(e));
@@ -202,7 +204,9 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
       <div className="page-header">
         <div>
           <h1 className="page-title">{t.settings.title}</h1>
-          <p className="page-subtitle">{t.settings.subtitle}</p>
+          <p className="page-subtitle">
+            {status.platform === 'linux' ? t.settings.subtitleLinux : t.settings.subtitle}
+          </p>
         </div>
       </div>
 
@@ -319,7 +323,9 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
         <div className="switch-row">
           <div>
             <div style={{ fontWeight: 500 }}>{t.settings.attachMode}</div>
-            <div className="field-helper">{t.settings.attachDesc}</div>
+            <div className="field-helper">
+              {status.platform === 'linux' ? t.settings.attachDescLinux : t.settings.attachDesc}
+            </div>
           </div>
           <div className="segmented" role="radiogroup" aria-label={t.settings.attachMode}>
             <button
@@ -349,7 +355,9 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
         <div className="switch-row">
           <div>
             <div style={{ fontWeight: 500 }}>{t.settings.ipv6Switch}</div>
-            <div className="field-helper">{t.settings.ipv6Desc}</div>
+            <div className="field-helper">
+              {status.platform === 'linux' ? t.settings.ipv6DescLinux : t.settings.ipv6Desc}
+            </div>
           </div>
           <button
             type="button"
@@ -399,7 +407,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
           <div style={{ marginTop: 12 }}>
             <button type="button" className="btn btn-tonal" onClick={() => api.relaunchAsAdmin()}>
               <Icon name="admin" size={18} />
-              {t.settings.relaunchAdmin}
+              {status.platform === 'linux' ? t.settings.relaunchAdminLinux : t.settings.relaunchAdmin}
             </button>
           </div>
         )}

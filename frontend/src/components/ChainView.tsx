@@ -230,14 +230,14 @@ export const ChainView: React.FC<ChainViewProps> = ({
         <div className="banner" role="alert">
           <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
             <Icon name="warning" size={20} />
-            <span>{t.chain.adminWarn}</span>
+            <span>{status.platform === 'linux' ? t.chain.adminWarnLinux : t.chain.adminWarn}</span>
           </div>
           <div style={{ display: 'flex', gap: 8, flexShrink: 0 }}>
             <button type="button" className="btn btn-outlined" onClick={handleSwitchToProxy}>
               {t.chain.useProxyBtn}
             </button>
             <button type="button" className="btn btn-filled" onClick={() => api.relaunchAsAdmin()}>
-              {t.chain.relaunchAdminBtn}
+              {status.platform === 'linux' ? t.chain.relaunchAdminBtnLinux : t.chain.relaunchAdminBtn}
             </button>
           </div>
         </div>

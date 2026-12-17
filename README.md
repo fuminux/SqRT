@@ -2,10 +2,10 @@
 
 # √ SqRT
 
-**Cascading Multi-Hop VPNⁿ Client for Windows**  
-Powered by **Xray-core**, **Wintun**, **Go + Wails v2 (WebView2)**, and **Material Design 3**
+**Cascading Multi-Hop VPNⁿ Client for Windows & Linux**  
+Powered by **Xray-core**, **TUN (Wintun / Kernel TUN)**, **Go + Wails v2**, and **Material Design 3**
 
-[![Platform](https://img.shields.io/badge/Platform-Windows%2010%2F11%20x64-00658B?style=flat-square)](https://github.com/fuminux/SqRT)
+[![Platform](https://img.shields.io/badge/Platform-Windows%20%7C%20Linux%20x64-00658B?style=flat-square)](https://github.com/fuminux/SqRT)
 [![Core](https://img.shields.io/badge/Core-Xray%20v26.11.9-006C49?style=flat-square)](https://github.com/XTLS/Xray-core)
 [![Stack](https://img.shields.io/badge/Stack-Go%20%2B%20WebView2-76D1FF?style=flat-square)](https://wails.io/)
 [![License](https://img.shields.io/badge/License-MIT-informational?style=flat-square)](LICENSE)
@@ -104,9 +104,23 @@ flowchart LR
 
 ---
 
+### Linux Support / Версия для Linux
+
+- **WebKit2GTK 4.1 + GTK3** native UI (`libwebkit2gtk-4.1-0`, `libgtk-3-0`).
+- **Kernel TUN (`/dev/net/tun`)**: supports `sudo setcap cap_net_admin,cap_net_bind_service+ep ./bin/xray` (run TUN **without root**!) or GUI elevation via `pkexec`.
+- **Desktop System Proxy**: automatic GNOME (`gsettings`) & KDE Plasma (`kwriteconfig5`/`kwriteconfig6`) proxy switching without root.
+- **System Tray**: pure-Go D-Bus `StatusNotifierItem` + `dbusmenu` (KDE Plasma, Waybar, XFCE, GNOME AppIndicator). On trayless GNOME, closing `×` exits cleanly instead of hiding.
+- **Install from `SqRT-linux-amd64.tar.gz`**:
+  ```bash
+  tar -xzf SqRT-linux-amd64.tar.gz
+  ./sqrt             # run portable (or System Proxy)
+  sudo ./install.sh  # install menu entry + grant cap_net_admin for rootless TUN
+  ```
+
 ### Build from Source / Сборка из исходников
 
-**Prerequisites:** Go 1.27+, Node.js 20+, Wails v2 CLI (`go install github.com/wailsapp/wails/v2/cmd/wails@latest`), WebView2 Runtime (built into Windows 10/11).
+**Windows Prerequisites:** Go 1.27+, Node.js 20+, Wails v2 CLI (`go install github.com/wailsapp/wails/v2/cmd/wails@latest`), WebView2 Runtime.  
+**Linux Prerequisites:** Go 1.27+, Node.js 20+, Wails v2 CLI, `libgtk-3-dev`, `libwebkit2gtk-4.1-dev` (`wails build -clean -o sqrt -tags webkit2_41`).
 
 ```powershell
 # 1. Place xray.exe, wintun.dll, geoip.dat, geosite.dat into ./bin

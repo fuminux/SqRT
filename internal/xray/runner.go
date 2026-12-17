@@ -12,6 +12,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"runtime"
 	"strings"
 	"sync"
 	"time"
@@ -59,22 +60,27 @@ func NewRunner(dataDir string, onLog func(string), onExit func(error)) *Runner {
 }
 
 func locateXrayBinary() (string, string) {
+	binName := sys.XrayBinName()
 	var candidates []string
 	if exe, err := os.Executable(); err == nil {
 		exeDir := filepath.Dir(exe)
 		candidates = append(candidates,
-			filepath.Join(exeDir, "bin", "xray.exe"),
-			filepath.Join(exeDir, "xray.exe"),
-			filepath.Join(exeDir, "..", "..", "bin", "xray.exe"),
+			filepath.Join(exeDir, "bin", binName),
+			filepath.Join(exeDir, binName),
+			filepath.Join(exeDir, "..", "lib", "sqrt", "bin", binName),
+			filepath.Join(exeDir, "..", "share", "sqrt", "bin", binName),
+			filepath.Join(exeDir, "..", "..", "bin", binName),
 		)
 	}
 	if wd, err := os.Getwd(); err == nil {
 		candidates = append(candidates,
-			filepath.Join(wd, "bin", "xray.exe"),
-			filepath.Join(wd, "xray.exe"),
+			filepath.Join(wd, "bin", binName),
+			filepath.Join(wd, binName),
 		)
 	}
-	candidates = append(candidates, `c:\asdasd\bin\xray.exe`)
+	if runtime.GOOS == "windows" {
+		candidates = append(candidates, `c:\asdasd\bin\xray.exe`)
+	}
 
 	for _, c := range candidates {
 		abs, err := filepath.Abs(c)
@@ -84,6 +90,10 @@ func locateXrayBinary() (string, string) {
 		if st, err := os.Stat(abs); err == nil && !st.IsDir() {
 			return abs, filepath.Dir(abs)
 		}
+	}
+	if p, err := exec.LookPath(binName); err == nil {
+		abs, _ := filepath.Abs(p)
+		return abs, filepath.Dir(abs)
 	}
 	return "", ""
 }
@@ -114,9 +124,14 @@ func (r *Runner) XrayVersion() string {
 	return r.xrayVersion
 }
 
-// BinDir returns the directory containing xray.exe and wintun.dll.
+// BinDir returns the directory containing the xray binary and GeoIP/Geosite data.
 func (r *Runner) BinDir() string {
 	return r.binDir
+}
+
+// XrayPath returns the resolved path to the xray core executable.
+func (r *Runner) XrayPath() string {
+	return r.xrayPath
 }
 
 // IsRunning returns whether xray.exe is currently active.
@@ -194,20 +209,30 @@ func (r *Runner) Start(opts BuildOptions) error {
 
 	if r.xrayPath == "" {
 		r.mu.Unlock()
-		return errors.New("xray.exe не найден в папке bin")
+		return fmt.Errorf("%s не найден в папке bin", sys.XrayBinName())
 	}
 
 	needAdmin := opts.Settings.TunnelMode == models.TunnelModeTUN || opts.Settings.TunnelMode == models.TunnelModeMixed
-	if needAdmin && !sys.IsElevated() {
+	if needAdmin && !sys.CanUseTUN(r.xrayPath) {
 		r.mu.Unlock()
+		if runtime.GOOS == "linux" {
+			return errors.New("для режима TUN-адаптера на Linux требуются права root (pkexec) или capability cap_net_admin на bin/xray (либо выберите «Системный прокси»)")
+		}
 		return errors.New("для режима TUN-адаптера требуются права администратора (нажмите «Перезапустить с правами администратора» или выберите «Системный прокси»)")
 	}
 
 	if needAdmin {
-		wintunPath := filepath.Join(r.binDir, "wintun.dll")
-		if _, err := os.Stat(wintunPath); err != nil {
-			r.mu.Unlock()
-			return errors.New("не найден драйвер wintun.dll рядом с xray.exe")
+		if runtime.GOOS == "windows" {
+			wintunPath := filepath.Join(r.binDir, "wintun.dll")
+			if _, err := os.Stat(wintunPath); err != nil {
+				r.mu.Unlock()
+				return errors.New("не найден драйвер wintun.dll рядом с xray.exe")
+			}
+		} else if runtime.GOOS == "linux" {
+			if _, err := os.Stat("/dev/net/tun"); err != nil {
+				r.mu.Unlock()
+				return errors.New("устройство /dev/net/tun недоступно в системе")
+			}
 		}
 	}
 
@@ -259,7 +284,7 @@ func (r *Runner) Start(opts BuildOptions) error {
 	if err := cmd.Start(); err != nil {
 		cancel()
 		r.mu.Unlock()
-		return fmt.Errorf("не удалось запустить xray.exe: %w", err)
+		return fmt.Errorf("не удалось запустить %s: %w", sys.XrayBinName(), err)
 	}
 
 	r.cmd = cmd
@@ -284,7 +309,7 @@ func (r *Runner) Start(opts BuildOptions) error {
 		if err := sys.SetSystemProxy(httpAddr, ""); err != nil {
 			r.appendLog("[SqRT] Предупреждение системного прокси: " + err.Error())
 		} else {
-			r.appendLog("[SqRT] Системный прокси Windows активирован: " + httpAddr)
+			r.appendLog("[SqRT] Системный прокси активирован: " + httpAddr)
 		}
 	}
 
@@ -465,7 +490,7 @@ func (r *Runner) TestChain(ctx context.Context, chain []models.ServerNode) model
 		return models.ChainTestResult{Success: false, Error: "цепочка пуста"}
 	}
 	if r.xrayPath == "" {
-		return models.ChainTestResult{Success: false, Error: "xray.exe не найден"}
+		return models.ChainTestResult{Success: false, Error: sys.XrayBinName() + " не найден"}
 	}
 
 	port, err := sys.FindFreePort()
