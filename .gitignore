@@ -1,0 +1,24 @@
+# Binaries & build artifacts
+/bin/
+/build/*
+!/build/appicon.png
+/installer/build/*
+!/installer/build/appicon.png
+/installer/payload.zip
+*.exe
+*.dll
+*.dat
+
+# Frontend dependencies & generated outputs
+/frontend/node_modules/
+/frontend/dist/
+/frontend/wailsjs/
+/installer/frontend/node_modules/
+/installer/frontend/dist/
+/installer/frontend/wailsjs/
+
+# Local OS & editor files
+.DS_Store
+Thumbs.db
+*.log
+*.tmp

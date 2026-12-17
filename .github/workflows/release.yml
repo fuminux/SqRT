@@ -1,0 +1,108 @@
+name: Release SqRT
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+    inputs:
+      version:
+        description: 'Release version tag (e.g. v1.0.0)'
+        required: false
+        default: 'v1.0.0'
+
+permissions:
+  contents: write
+
+jobs:
+  build-windows:
+    runs-on: windows-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Go
+        uses: actions/setup-go@v5
+        with:
+          go-version-file: 'go.mod'
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Install Wails v2 CLI
+        run: go install github.com/wailsapp/wails/v2/cmd/wails@latest
+
+      - name: Download Xray-core and Wintun
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force -Path bin | Out-Null
+          $xrayRel = Invoke-RestMethod "https://api.github.com/repos/XTLS/Xray-core/releases/latest"
+          $xrayUrl = ($xrayRel.assets | Where-Object { $_.name -eq "Xray-windows-64.zip" } | Select-Object -First 1).browser_download_url
+          curl.exe -sSL -o xray.zip $xrayUrl
+          tar.exe -xf xray.zip -C bin
+          Remove-Item xray.zip -Force
+
+          curl.exe -sSL -o wintun.zip "https://www.wintun.net/builds/wintun-0.14.1.zip"
+          New-Item -ItemType Directory -Force -Path wintun_tmp | Out-Null
+          tar.exe -xf wintun.zip -C wintun_tmp
+          Copy-Item "wintun_tmp/wintun/bin/amd64/wintun.dll" "bin/wintun.dll" -Force
+          Remove-Item wintun.zip, wintun_tmp -Recurse -Force
+
+      - name: Run tests
+        shell: pwsh
+        run: |
+          $env:CGO_ENABLED = "0"
+          go test -count=1 -v ./...
+
+      - name: Determine version
+        id: ver
+        shell: pwsh
+        run: |
+          $v = "${{ github.ref_name }}"
+          if ("${{ github.event_name }}" -eq "workflow_dispatch" -and "${{ inputs.version }}") {
+            $v = "${{ inputs.version }}"
+          }
+          $clean = $v.TrimStart('v')
+          "tag=$v" | Out-File -FilePath $env:GITHUB_OUTPUT -Append
+          "clean=$clean" | Out-File -FilePath $env:GITHUB_OUTPUT -Append
+
+      - name: Build SqRT.exe
+        shell: pwsh
+        run: |
+          $env:CGO_ENABLED = "0"
+          Push-Location frontend
+          npm ci
+          npm run build
+          Pop-Location
+          wails build -clean -ldflags "-X sqrt/internal/updater.CurrentVersion=${{ steps.ver.outputs.clean }}"
+          New-Item -ItemType Directory -Force -Path "build/bin/bin" | Out-Null
+          Copy-Item "bin/*" "build/bin/bin/" -Force
+
+      - name: Package payload and build SqRT-Setup.exe
+        shell: pwsh
+        run: |
+          $env:CGO_ENABLED = "0"
+          Push-Location build/bin
+          tar.exe -a -c -f ../../installer/payload.zip SqRT.exe bin/xray.exe bin/wintun.dll bin/geoip.dat bin/geosite.dat bin/LICENSE bin/LICENSE-Wintun
+          tar.exe -a -c -f ../../SqRT-win64.zip SqRT.exe bin/
+          Pop-Location
+
+          Push-Location installer/frontend
+          npm ci
+          npm run build
+          Pop-Location
+
+          Push-Location installer
+          wails build -clean -ldflags "-X main.AppVersion=${{ steps.ver.outputs.clean }}"
+          Pop-Location
+
+      - name: Publish GitHub Release
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: |
+            installer/build/bin/SqRT-Setup.exe
+            SqRT-win64.zip
+          generate_release_notes: true

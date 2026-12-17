@@ -1,0 +1,383 @@
+@font-face {
+  font-family: 'Google Sans';
+  font-style: normal;
+  font-weight: 400 700;
+  font-display: swap;
+  src: url('./assets/fonts/GoogleSans-cyrillic-ext.woff2') format('woff2');
+  unicode-range: U+0460-052F, U+1C80-1C8A, U+20B4, U+2DE0-2DFF, U+A640-A69F, U+FE2E-FE2F;
+}
+@font-face {
+  font-family: 'Google Sans';
+  font-style: normal;
+  font-weight: 400 700;
+  font-display: swap;
+  src: url('./assets/fonts/GoogleSans-cyrillic.woff2') format('woff2');
+  unicode-range: U+0301, U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116;
+}
+@font-face {
+  font-family: 'Google Sans';
+  font-style: normal;
+  font-weight: 400 700;
+  font-display: swap;
+  src: url('./assets/fonts/GoogleSans-latin-ext.woff2') format('woff2');
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+@font-face {
+  font-family: 'Google Sans';
+  font-style: normal;
+  font-weight: 400 700;
+  font-display: swap;
+  src: url('./assets/fonts/GoogleSans-latin.woff2') format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+:root,
+html[data-mode='dark'] {
+  color-scheme: dark;
+  --primary: #76d1ff;
+  --on-primary: #003549;
+  --primary-container: #004c68;
+  --on-primary-container: #c2e8ff;
+  --secondary-container: #364955;
+  --on-secondary-container: #d1e5f4;
+  --tertiary-container: #005236;
+  --on-tertiary-container: #9bffce;
+  --error-container: #93000a;
+  --on-error-container: #ffdad6;
+  --error: #ffb4ab;
+  --on-error: #690005;
+  --surface: #101417;
+  --surface-low: #181c20;
+  --surface-container: #1c2024;
+  --surface-high: #262a2f;
+  --surface-highest: #31353a;
+  --on-surface: #e1e3e6;
+  --on-surface-variant: #bfc7ce;
+  --outline: #8a9298;
+  --outline-variant: #40484d;
+}
+
+html[data-mode='light'] {
+  color-scheme: light;
+  --primary: #00658b;
+  --on-primary: #ffffff;
+  --primary-container: #c3e7ff;
+  --on-primary-container: #001e2c;
+  --secondary-container: #d1e5f4;
+  --on-secondary-container: #0a1e28;
+  --tertiary-container: #9bffce;
+  --on-tertiary-container: #002113;
+  --error-container: #ffdad6;
+  --on-error-container: #410002;
+  --error: #ba1a1a;
+  --on-error: #ffffff;
+  --surface: #f7fafc;
+  --surface-low: #f1f4f7;
+  --surface-container: #ebf0f3;
+  --surface-high: #e5eaee;
+  --surface-highest: #dfe4e8;
+  --on-surface: #181c1f;
+  --on-surface-variant: #40484d;
+  --outline: #70787e;
+  --outline-variant: #c0c8ce;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+  margin: 0;
+  overflow: hidden;
+  font-family: 'Google Sans', system-ui, sans-serif;
+  background: var(--surface);
+  color: var(--on-surface);
+  user-select: none;
+}
+
+.shell {
+  height: 100vh;
+  display: flex;
+  flex-direction: column;
+  border: 1px solid var(--outline-variant);
+  background: var(--surface);
+}
+
+.titlebar {
+  height: 44px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 8px 0 14px;
+  background: var(--surface-low);
+  border-bottom: 1px solid var(--outline-variant);
+  --wails-draggable: drag;
+}
+
+.tb-left {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.mark {
+  width: 26px;
+  height: 26px;
+  border-radius: 8px;
+  background: var(--primary-container);
+  color: var(--on-primary-container);
+  display: grid;
+  place-items: center;
+  font-weight: 700;
+  font-size: 14px;
+}
+
+.tb-title {
+  font-weight: 600;
+  font-size: 14px;
+}
+
+.tb-badge {
+  font-size: 11px;
+  font-weight: 600;
+  padding: 2px 8px;
+  border-radius: 6px;
+  background: var(--secondary-container);
+  color: var(--on-secondary-container);
+}
+
+.tb-right {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  --wails-draggable: no-drag;
+}
+
+.win-btn {
+  width: 34px;
+  height: 30px;
+  border: none;
+  background: transparent;
+  color: var(--on-surface-variant);
+  border-radius: 8px;
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+}
+
+.win-btn:hover {
+  background: var(--surface-highest);
+  color: var(--on-surface);
+}
+
+.win-btn.close:hover {
+  background: var(--error);
+  color: var(--on-error);
+}
+
+.lang-btn {
+  height: 28px;
+  padding: 0 10px;
+  border: 1px solid var(--outline-variant);
+  background: var(--surface-container);
+  color: var(--on-surface);
+  border-radius: 8px;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.content {
+  flex: 1;
+  padding: 22px 26px 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  overflow-y: auto;
+  animation: fadeUp 240ms cubic-bezier(0.2, 0, 0, 1) both;
+}
+
+@keyframes fadeUp {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+.hero {
+  background: var(--surface-container);
+  border: 1px solid var(--outline-variant);
+  border-radius: 20px;
+  padding: 18px 20px;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+
+.hero-icon {
+  width: 52px;
+  height: 52px;
+  border-radius: 16px;
+  background: var(--primary-container);
+  color: var(--on-primary-container);
+  display: grid;
+  place-items: center;
+  font-size: 26px;
+  font-weight: 700;
+  flex-shrink: 0;
+}
+
+.hero h1 {
+  margin: 0;
+  font-size: 21px;
+  font-weight: 600;
+}
+
+.hero p {
+  margin: 4px 0 0;
+  font-size: 13px;
+  color: var(--on-surface-variant);
+}
+
+.card {
+  background: var(--surface-low);
+  border: 1px solid var(--outline-variant);
+  border-radius: 16px;
+  padding: 14px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.dir-row {
+  display: flex;
+  gap: 8px;
+}
+
+.input {
+  flex: 1;
+  height: 40px;
+  padding: 0 12px;
+  border-radius: 8px;
+  border: 1px solid var(--outline);
+  background: var(--surface);
+  color: var(--on-surface);
+  font: inherit;
+  font-size: 13px;
+}
+
+.switch-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: 13px;
+}
+
+.switch {
+  width: 46px;
+  height: 28px;
+  border-radius: 999px;
+  border: 2px solid var(--outline);
+  background: var(--surface-highest);
+  position: relative;
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: background 150ms, border-color 150ms;
+}
+
+.switch::after {
+  content: '';
+  position: absolute;
+  top: 50%;
+  left: 4px;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: var(--outline);
+  transform: translateY(-50%);
+  transition: left 150ms, width 150ms, height 150ms, background 150ms;
+}
+
+.switch.checked {
+  background: var(--primary);
+  border-color: var(--primary);
+}
+
+.switch.checked::after {
+  left: 20px;
+  width: 18px;
+  height: 18px;
+  background: var(--on-primary);
+}
+
+.progress-track {
+  height: 10px;
+  border-radius: 999px;
+  background: var(--surface-highest);
+  overflow: hidden;
+}
+
+.progress-bar {
+  height: 100%;
+  background: var(--primary);
+  border-radius: 999px;
+  transition: width 180ms cubic-bezier(0.2, 0, 0, 1);
+}
+
+.footer {
+  margin-top: auto;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.btn {
+  min-height: 40px;
+  padding: 0 20px;
+  border-radius: 999px;
+  border: 1px solid transparent;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.btn-filled {
+  background: var(--primary);
+  color: var(--on-primary);
+}
+
+.btn-outlined {
+  background: transparent;
+  border-color: var(--outline);
+  color: var(--primary);
+}
+
+.btn-danger {
+  background: var(--error-container);
+  color: var(--on-error-container);
+}
+
+.err-box {
+  padding: 10px 14px;
+  border-radius: 10px;
+  background: var(--error-container);
+  color: var(--on-error-container);
+  font-size: 13px;
+}
+
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation: none;
+}
+::view-transition-new(root) {
+  z-index: 9999;
+  animation: vtReveal 480ms cubic-bezier(0.2, 0, 0, 1) both;
+}
+@keyframes vtReveal {
+  from { clip-path: circle(0px at var(--vt-x, 50vw) var(--vt-y, 50vh)); }
+  to { clip-path: circle(var(--vt-r, 150vmax) at var(--vt-x, 50vw) var(--vt-y, 50vh)); }
+}
