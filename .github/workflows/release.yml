@@ -183,7 +183,7 @@ jobs:
         run: |
           CGO_ENABLED=1 wails build -clean -o sqrt -tags webkit2_41 -ldflags "-X sqrt/internal/updater.CurrentVersion=${{ steps.ver.outputs.clean }}"
 
-      - name: Package SqRT-linux-amd64.tar.gz
+      - name: Package SqRT-linux-amd64.tar.gz, .deb, and .AppImage
         run: |
           mkdir -p dist-linux/bin
           cp build/bin/sqrt dist-linux/sqrt
@@ -194,11 +194,103 @@ jobs:
           chmod +x dist-linux/sqrt dist-linux/bin/xray dist-linux/install.sh dist-linux/uninstall.sh
           tar -C dist-linux -czf SqRT-linux-amd64.tar.gz .
 
+          # Build .deb package
+          mkdir -p deb-pkg/DEBIAN deb-pkg/usr/lib/sqrt/bin deb-pkg/usr/bin deb-pkg/usr/share/applications deb-pkg/usr/share/icons/hicolor/512x512/apps
+          cp build/bin/sqrt deb-pkg/usr/lib/sqrt/sqrt
+          cp bin/xray bin/geoip.dat bin/geosite.dat bin/LICENSE deb-pkg/usr/lib/sqrt/bin/
+          cp build/appicon.png deb-pkg/usr/share/icons/hicolor/512x512/apps/sqrt.png
+          chmod 755 deb-pkg/usr/lib/sqrt/sqrt deb-pkg/usr/lib/sqrt/bin/xray
+
+          cat > deb-pkg/usr/bin/sqrt <<'EOF'
+          #!/bin/sh
+          exec /usr/lib/sqrt/sqrt "$@"
+          EOF
+          chmod 755 deb-pkg/usr/bin/sqrt
+
+          cat > deb-pkg/usr/share/applications/sqrt.desktop <<'EOF'
+          [Desktop Entry]
+          Type=Application
+          Name=SqRT
+          GenericName=Multi-Hop VPN Client
+          Comment=Cascading Multi-Hop VPN client powered by Xray-core
+          Exec=/usr/bin/sqrt
+          Icon=sqrt
+          Terminal=false
+          Categories=Network;Security;
+          StartupWMClass=SqRT
+          EOF
+
+          cat > deb-pkg/DEBIAN/control <<EOF
+          Package: sqrt
+          Version: ${{ steps.ver.outputs.clean }}
+          Section: net
+          Priority: optional
+          Architecture: amd64
+          Maintainer: fuminux <github.com/fuminux>
+          Depends: libc6 (>= 2.38), libgtk-3-0, libwebkit2gtk-4.1-0, ca-certificates
+          Recommends: policykit-1 | pkexec
+          Description: Cascading Multi-Hop VPN client for Linux powered by Xray-core and Material Design 3
+          EOF
+
+          cat > deb-pkg/DEBIAN/postinst <<'EOF'
+          #!/bin/sh
+          set -e
+          if command -v setcap >/dev/null 2>&1; then
+            setcap cap_net_admin,cap_net_bind_service+ep /usr/lib/sqrt/bin/xray || true
+          fi
+          if command -v update-desktop-database >/dev/null 2>&1; then
+            update-desktop-database /usr/share/applications || true
+          fi
+          EOF
+          chmod 755 deb-pkg/DEBIAN/postinst
+          dpkg-deb --root-owner-group --build deb-pkg SqRT-linux-amd64.deb
+          dpkg-deb --info SqRT-linux-amd64.deb
+          sudo apt-get install -y ./SqRT-linux-amd64.deb
+          test -x /usr/bin/sqrt
+          /usr/lib/sqrt/bin/xray version
+
+          # Build .AppImage package
+          mkdir -p SqRT.AppDir/usr/bin/bin
+          cp build/bin/sqrt SqRT.AppDir/usr/bin/sqrt
+          cp bin/xray bin/geoip.dat bin/geosite.dat bin/LICENSE SqRT.AppDir/usr/bin/bin/
+          cp build/appicon.png SqRT.AppDir/sqrt.png
+          cp build/appicon.png SqRT.AppDir/.DirIcon
+          chmod +x SqRT.AppDir/usr/bin/sqrt SqRT.AppDir/usr/bin/bin/xray
+
+          cat > SqRT.AppDir/sqrt.desktop <<'EOF'
+          [Desktop Entry]
+          Type=Application
+          Name=SqRT
+          GenericName=Multi-Hop VPN Client
+          Comment=Cascading Multi-Hop VPN client powered by Xray-core
+          Exec=sqrt
+          Icon=sqrt
+          Terminal=false
+          Categories=Network;
+          StartupWMClass=SqRT
+          EOF
+
+          cat > SqRT.AppDir/AppRun <<'EOF'
+          #!/usr/bin/env bash
+          HERE="$(cd "$(dirname "$0")" && pwd)"
+          exec "${HERE}/usr/bin/sqrt" "$@"
+          EOF
+          chmod +x SqRT.AppDir/AppRun
+
+          curl -fsSL -o appimagetool "https://github.com/AppImage/appimagetool/releases/download/continuous/appimagetool-x86_64.AppImage"
+          chmod +x appimagetool
+          ARCH=x86_64 APPIMAGE_EXTRACT_AND_RUN=1 ./appimagetool SqRT.AppDir SqRT-linux-amd64.AppImage
+          chmod +x SqRT-linux-amd64.AppImage
+          ls -lh SqRT-linux-amd64.tar.gz SqRT-linux-amd64.deb SqRT-linux-amd64.AppImage
+
       - name: Upload Linux artifacts
         uses: actions/upload-artifact@v4
         with:
           name: linux-dist
-          path: SqRT-linux-amd64.tar.gz
+          path: |
+            SqRT-linux-amd64.tar.gz
+            SqRT-linux-amd64.deb
+            SqRT-linux-amd64.AppImage
 
   release:
     needs: [build-windows, build-linux]
@@ -223,5 +315,7 @@ jobs:
           files: |
             release-files/SqRT-Setup.exe
             release-files/SqRT-win64.zip
+            release-files/SqRT-linux-amd64.deb
+            release-files/SqRT-linux-amd64.AppImage
             release-files/SqRT-linux-amd64.tar.gz
           generate_release_notes: true

@@ -110,12 +110,14 @@ flowchart LR
 - **Kernel TUN (`/dev/net/tun`)**: supports `sudo setcap cap_net_admin,cap_net_bind_service+ep ./bin/xray` (run TUN **without root**!) or GUI elevation via `pkexec`.
 - **Desktop System Proxy**: automatic GNOME (`gsettings`) & KDE Plasma (`kwriteconfig5`/`kwriteconfig6`) proxy switching without root.
 - **System Tray**: pure-Go D-Bus `StatusNotifierItem` + `dbusmenu` (KDE Plasma, Waybar, XFCE, GNOME AppIndicator). On trayless GNOME, closing `×` exits cleanly instead of hiding.
-- **Install from `SqRT-linux-amd64.tar.gz`**:
-  ```bash
-  tar -xzf SqRT-linux-amd64.tar.gz
-  ./sqrt             # run portable (or System Proxy)
-  sudo ./install.sh  # install menu entry + grant cap_net_admin for rootless TUN
-  ```
+- **Install on Linux (`amd64`):**
+  - **`.deb` (Ubuntu / Debian / Mint / Pop!_OS):** `sudo apt install ./SqRT-linux-amd64.deb` (auto-installs `libwebkit2gtk-4.1-0` and grants `cap_net_admin` for rootless TUN)
+  - **`.AppImage`:** `chmod +x SqRT-linux-amd64.AppImage && ./SqRT-linux-amd64.AppImage`
+  - **`.tar.gz` (Any distro):**
+    ```bash
+    tar -xzf SqRT-linux-amd64.tar.gz
+    sudo ./install.sh  # auto-installs WebKit2GTK 4.1, menu shortcut & rootless TUN cap_net_admin
+    ```
 
 ### Build from Source / Сборка из исходников
 
